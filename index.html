@@ -1,0 +1,180 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="dark"><title>.</title><style>
+html,body{margin:0;background:#0b0b0c;color:#d8d8d8;font:15.5px/1.6 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif}
+#m{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 18px;box-sizing:border-box}
+.lg{width:100%;max-width:360px}.lg h1{font-size:22px;margin:0 0 18px;font-weight:800;color:#fff}
+.lg input{width:100%;box-sizing:border-box;background:#161617;border:1px solid #333;color:#fff;border-radius:8px;font:inherit;font-size:16px;padding:12px 13px;outline:none}.lg input:focus{border-color:#888}
+.lg button,.lg a.b{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;background:#fff;color:#000;border:0;border-radius:8px;font:inherit;font-weight:800;font-size:16px;padding:12px;margin-top:10px;cursor:pointer}
+.lg button.s{background:none;color:#ddd;border:1px solid #3a3a3a;font-weight:700}.lg button:disabled{opacity:.5}
+.lg .or{display:flex;align-items:center;gap:10px;color:#777;font-size:12.5px;margin:24px 0 4px}.lg .or:before,.lg .or:after{content:'';flex:1;border-top:1px solid #2a2a2a}
+.lg p{color:#9a9a9a;font-size:13.5px;margin:10px 0 0}.lg p.e{color:#ff7a6a}.lg ol{color:#c4c4c4;font-size:14px;padding-left:20px;margin:14px 0 0}.lg li{margin:0 0 6px}
+.lg code{display:block;word-break:break-all;background:#161617;border:1px solid #2a2a2a;border-radius:6px;padding:8px;font:12px/1.4 ui-monospace,Menlo,monospace;color:#bbb;margin-top:6px;user-select:all;-webkit-user-select:all}
+#qr{width:176px;margin:14px auto 2px}#qr svg{display:block;width:100%;height:auto;border-radius:8px}.qn{text-align:center;color:#8c8c8c;font-size:12.5px;margin:4px 0 0}
+</style></head><body><div id="m"></div><script>
+(async function(){var M=document.getElementById('m');try{
+var S=crypto.subtle,E=new TextEncoder(),D=new TextDecoder(),kc={};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+var u={
+b64u:function(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a},
+ub64:function(a){var s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+hex:function(a){return Array.from(a).map(function(x){return ('0'+x.toString(16)).slice(-2)}).join('')},
+te:function(s){return E.encode(s)},td:function(a){return D.decode(a)},
+dk:async function(raw,info){var id=u.hex(raw.slice(0,8))+info;if(!kc[id]){var hk=await S.importKey('raw',raw,'HKDF',false,['deriveBits']);kc[id]=new Uint8Array(await S.deriveBits({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:E.encode(info)},hk,256))}return kc[id]},
+mac:async function(raw,data){var mk=await u.dk(raw,'mac');var key=await S.importKey('raw',mk,{name:'HMAC',hash:'SHA-256'},false,['sign']);return new Uint8Array(await S.sign('HMAC',key,data))},
+unseal:async function(raw,d){var iv=d.slice(0,16),tag=d.slice(16,48),ct=d.slice(48);var mk=await u.dk(raw,'mac');
+var mkey=await S.importKey('raw',mk,{name:'HMAC',hash:'SHA-256'},false,['verify']);var body=new Uint8Array(16+ct.length);body.set(iv);body.set(ct,16);
+if(!(await S.verify('HMAC',mkey,tag,body)))throw new Error('seal');
+var ek=await u.dk(raw,'enc');var ekey=await S.importKey('raw',ek,{name:'AES-CTR'},false,['decrypt']);
+var pt=new Uint8Array(await S.decrypt({name:'AES-CTR',counter:iv,length:64},ekey,ct));
+return new Uint8Array(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())},
+get:async function(path){var r=await fetch(path+(path.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return new Uint8Array(await r.arrayBuffer())}
+};
+/* 기기 열쇠: 비밀 쪽은 꺼낼 수 없게 만들어 브라우저의 저장소(IndexedDB)에 둔다 */
+function idb(){return new Promise(function(res,rej){var r=indexedDB.open('dn',1);r.onupgradeneeded=function(){r.result.createObjectStore('k')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+async function idbGet(k){var db=await idb();return new Promise(function(res,rej){var t=db.transaction('k','readonly').objectStore('k').get(k);t.onsuccess=function(){res(t.result)};t.onerror=function(){rej(t.error)}})}
+async function idbSet(k,v){var db=await idb();return new Promise(function(res,rej){var tx=db.transaction('k','readwrite');if(v===null)tx.objectStore('k').delete(k);else tx.objectStore('k').put(v,k);tx.oncomplete=function(){res()};tx.onerror=function(){rej(tx.error)}})}
+var EC={name:'ECDH',namedCurve:'P-256'},DV=null;
+async function dev(make){
+  var d=DV;
+  if(!d){try{d=await idbGet('d')}catch(e){d=null}}
+  if(!d){var j=ls('dn_k');if(j){try{j=JSON.parse(j);d={priv:await S.importKey('jwk',j.k,EC,false,['deriveBits']),pub:u.b64u(j.p)}}catch(e){d=null}}}
+  if(!d&&make){var kp=await S.generateKey(EC,false,['deriveBits']);d={priv:kp.privateKey,pub:new Uint8Array(await S.exportKey('raw',kp.publicKey))};
+    var ok=false;try{await idbSet('d',d);ok=!!(await idbGet('d'))}catch(e){}
+    if(!ok){kp=await S.generateKey(EC,true,['deriveBits']);d={priv:kp.privateKey,pub:new Uint8Array(await S.exportKey('raw',kp.publicKey))};ls('dn_k',JSON.stringify({k:await S.exportKey('jwk',kp.privateKey),p:u.ub64(d.pub)}))}}
+  if(d&&!d.gid){d.c=new Uint8Array(33);d.c[0]=2|(d.pub[64]&1);d.c.set(d.pub.slice(1,33),1);d.gid=u.ub64(new Uint8Array(await S.digest('SHA-256',d.c))).slice(0,16)}
+  DV=d;return d}
+/* 출입증: 봇 쪽 공개 열쇠 65바이트 + 이 기기와 맞춘 열쇠로 잠근 꾸러미 */
+async function openGrant(raw,d){
+  var pub=await S.importKey('raw',raw.slice(0,65),EC,false,[]);
+  var sh=new Uint8Array(await S.deriveBits({name:'ECDH',public:pub},d.priv,256));
+  var g=JSON.parse(u.td(await u.unseal(sh,raw.slice(65))));
+  if(!g.z||!g.z.f||g.exp*1000<Date.now())throw new Error('exp');
+  var z={};Object.keys(g.z).forEach(function(k){z[k]=u.b64u(g.z[k])});
+  var pe=(g.pe&&g.pe*1000>Date.now())?g.pe*1000:0;if(!pe)delete z.p;
+  return {t:g.r==='o'?'o':'f',id:g.id||'',exp:g.exp*1000,z:z,pe:pe,via:'dev'}}
+async function fetchGrant(d){if(!d)return null;try{var raw=await u.get('g/'+d.gid+'.b');var s=await openGrant(raw,d);ls('dn_g',u.ub64(raw));return s}catch(e){return null}}
+async function resume(d){
+  var o=ls('dn_o');
+  if(o){try{o=JSON.parse(o);if(o.e>Date.now()){var z={};Object.keys(o.z).forEach(function(k){z[k]=u.b64u(o.z[k])});var pe=0,p=ls('dn_p');
+    if(p){p=JSON.parse(p);if(p.e>Date.now()){z.p=u.b64u(p.k);pe=p.e}else ls('dn_p',null)}return {t:'o',id:'',exp:o.e,z:z,pe:pe,via:'pk'}}}catch(e){}ls('dn_o',null);ls('dn_p',null)}
+  if(!d)return null;
+  var g=ls('dn_g');if(g){try{return await openGrant(u.b64u(g),d)}catch(e){ls('dn_g',null)}}
+  return await fetchGrant(d)}
+/* 패스키(관리자): p.json 의 꾸러미는 그 패스키로만 풀린다 */
+var PK=null,SALT=new Uint8Array(await S.digest('SHA-256',E.encode('desk-notes-prf-1')));
+async function pkList(){if(!PK){try{PK=JSON.parse(u.td(await u.get('p.json')))}catch(e){return {e:[]}}}return PK}
+async function pkOpen(L){
+  if(!L||!L.e||!L.e.length)throw new Error('등록된 패스키가 없습니다');
+  var cred=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rpId:location.hostname,allowCredentials:L.e.map(function(x){return {type:'public-key',id:u.b64u(x.c)}}),userVerification:'required',timeout:120000,extensions:{prf:{eval:{first:SALT}}}}});
+  var ext=cred.getClientExtensionResults(),out=ext&&ext.prf&&ext.prf.results&&ext.prf.results.first;
+  if(!out)throw new Error('이 브라우저에서는 패스키의 잠금 열쇠 기능(PRF)이 동작하지 않습니다. 관리자 아이디로 로그인 요청을 해 주십시오');
+  var cid=u.ub64(new Uint8Array(cred.rawId)),ent=L.e.filter(function(x){return x.c===cid})[0];if(!ent)throw new Error('등록되지 않은 패스키입니다');
+  var wk=await S.importKey('raw',await u.dk(new Uint8Array(out),'pk-wrap'),{name:'AES-GCM'},false,['decrypt']);
+  var es=u.b64u(ent.s),pk8=await S.decrypt({name:'AES-GCM',iv:es.slice(0,12)},wk,es.slice(12));
+  var priv=await S.importKey('pkcs8',pk8,EC,false,['deriveBits']),pub=await S.importKey('raw',u.b64u(ent.p),EC,false,[]);
+  var sh=new Uint8Array(await S.deriveBits({name:'ECDH',public:pub},priv,256));
+  var kz=JSON.parse(u.td(await u.unseal(sh,u.b64u(ent.w)))),now=Date.now(),e=now+20*3600000,pe=now+(L.hold||3600)*1000,zo={},z={};
+  Object.keys(kz).forEach(function(k){z[k]=u.b64u(kz[k]);if(k!=='p')zo[k]=kz[k]});
+  ls('dn_o',JSON.stringify({z:zo,e:e}));ls('dn_p',JSON.stringify({k:kz.p,e:pe}));
+  return {t:'o',id:'',exp:e,z:z,pe:pe,via:'pk'}}
+var api={dev:dev,pkList:pkList,pkOpen:pkOpen,salt:SALT,dropP:function(){ls('dn_p',null)},
+  renew:async function(){var c=window.__ci;if(!c||c.me.via!=='dev')return null;ls('dn_g',null);var s=await fetchGrant(await dev(false));if(s){c.z=s.z;c.me.exp=s.exp;c.me.pe=s.pe;c.me.t=s.t}return s},
+  sync:async function(){var c=window.__ci;if(!c||c.me.via!=='dev')return false;var s=await fetchGrant(await dev(false));if(!s)return false;var a=Object.keys(c.z).sort().join(),b=Object.keys(s.z).sort().join();c.z=s.z;c.me.exp=s.exp;c.me.pe=s.pe;return a!==b},
+  logout:async function(){['dn_o','dn_p','dn_g','dn_k'].forEach(function(k){ls(k,null)});try{await idbSet('d',null)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}location.reload()}};
+async function start(s){
+  var raw;try{raw=await u.get('a.b')}catch(e){throw new Error('net')}
+  var app=null;try{app=JSON.parse(u.td(await u.unseal(s.z.f,raw)))}catch(e){}
+  if(!app&&s.via==='dev'){ls('dn_g',null);var s2=await fetchGrant(await dev(false));if(s2){try{app=JSON.parse(u.td(await u.unseal(s2.z.f,raw)));s=s2}catch(e){}}}
+  if(!app){if(s.via==='pk'){ls('dn_o',null);ls('dn_p',null)}return false}
+  window.__ci={me:{t:s.t,id:s.id,exp:s.exp,pe:s.pe||0,via:s.via},z:s.z,u:u,app:app,api:api};
+  M.style.display='none';M.innerHTML='';var st=document.createElement('style');st.textContent=app.css;document.head.appendChild(st);(0,eval)(app.js);return true}
+/* 로그인 코드(카메라도 메신저도 쓸 수 없는 기기): 코드에서 기기 열쇠를 만든다. 봇이 같은 셈으로 공개 쪽을 알고 출입증을 낸다(fw/siteusers.py code_pub) */
+var CA='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+async function cnorm(s){s=String(s||'').toUpperCase().replace(/[^0-9A-Z]/g,'').replace(/O/g,'0').replace(/[IL]/g,'1');if(s.length!==12)return '';for(var i=0;i<12;i++)if(CA.indexOf(s.charAt(i))<0)return '';
+  var h=new Uint8Array(await S.digest('SHA-256',E.encode('ddn-code-chk:'+s.slice(0,11))));return CA.charAt(h[0]&31)===s.charAt(11)?s:''}
+function ecPub(seed){var B=BigInt,Z=B(0),O=B(1),
+  p=B('0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff'),n=B('0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551'),
+  G=[B('0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296'),B('0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5')];
+  function md(a){a=a%p;return a<Z?a+p:a}
+  function inv(a){var r0=p,r1=md(a),t0=Z,t1=O,q,x;while(r1){q=r0/r1;x=r0-q*r1;r0=r1;r1=x;x=t0-q*t1;t0=t1;t1=x}return md(t0)}
+  function add(P,Q){if(!P)return Q;if(!Q)return P;var l;if(P[0]===Q[0]){if(md(P[1]+Q[1])===Z)return null;l=md(B(3)*P[0]*P[0]-B(3))*inv(B(2)*P[1])}else l=md(Q[1]-P[1])*inv(Q[0]-P[0]);l=md(l);var x=md(l*l-P[0]-Q[0]);return [x,md(l*(P[0]-x)-P[1])]}
+  function b32(v){var t=v.toString(16);while(t.length<64)t='0'+t;var a=new Uint8Array(32);for(var i=0;i<32;i++)a[i]=parseInt(t.substr(i*2,2),16);return a}
+  var d=B('0x'+u.hex(seed))%(n-O)+O,k=d,R=null,A=G;while(k){if(k&O)R=add(R,A);A=add(A,A);k>>=O}
+  return {d:b32(d),x:b32(R[0]),y:b32(R[1])}}
+async function codeDev(code){
+  var k0=await S.importKey('raw',E.encode(code),'PBKDF2',false,['deriveBits']);
+  var seed=new Uint8Array(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('ddn-code-1'),iterations:1000000},k0,256));
+  var e=ecPub(seed),jwk={kty:'EC',crv:'P-256',d:u.ub64(e.d),x:u.ub64(e.x),y:u.ub64(e.y)},pub=new Uint8Array(65);pub[0]=4;pub.set(e.x,1);pub.set(e.y,33);
+  var d={priv:await S.importKey('jwk',jwk,EC,false,['deriveBits']),pub:pub},ok=false;
+  ls('dn_g',null);ls('dn_k',null);
+  try{await idbSet('d',d);ok=!!(await idbGet('d'))}catch(x){}
+  if(!ok)ls('dn_k',JSON.stringify({k:jwk,p:u.ub64(pub)}));
+  DV=d;return await dev(false)}
+/* 로그인 화면 */
+function norm(s){return String(s||'').normalize('NFC').replace(/\s+/g,' ').trim().toLowerCase().slice(0,20)}
+function plat(){var a=navigator.userAgent||'';if(/iPhone|iPod/.test(a))return 'i';if(/iPad/.test(a)||(/Macintosh/.test(a)&&navigator.maxTouchPoints>1))return 'p';if(/Android/.test(a))return 'a';if(/Macintosh|Mac OS X/.test(a))return 'm';if(/Windows/.test(a))return 'w';if(/Linux|CrOS/.test(a))return 'l';return 'x'}
+async function country(){try{var c=new AbortController();setTimeout(function(){c.abort()},2500);var r=await fetch('https://www.cloudflare.com/cdn-cgi/trace',{signal:c.signal,cache:'no-store',referrerPolicy:'no-referrer'});var m=(await r.text()).match(/loc=([A-Z]{2})/);if(m)return m[1]}catch(e){}return 'ZZ'}
+function login(note){
+  M.style.display='';
+  M.innerHTML='<div class="lg"><h1>로그인</h1><input id="i" placeholder="아이디" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20"><button id="go">로그인 요청</button><p id="n1"></p><div id="st"></div><div class="or">관리자</div><button class="s" id="pk" disabled>패스키로 로그인</button><p id="n2"></p><div class="or">코드</div><input id="c" placeholder="로그인 코드 12자" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="24"><button class="s" id="cg">코드로 로그인</button><p id="n3"></p></div>';
+  var $=function(i){return document.getElementById(i)},inp=$('i'),go=$('go'),n1=$('n1'),n2=$('n2'),st=$('st'),pk=$('pk'),cin=$('c'),cg=$('cg'),n3=$('n3'),L=null,LF=null,timer=0,t0=0,ct=0;
+  inp.value=ls('dn_id')||'';if(note)n1.textContent=note;
+  function err(el,t){el.className='e';el.textContent=t}
+  pkList().then(function(x){L=x;pk.disabled=false});
+  u.get('l.json').then(function(x){LF=JSON.parse(u.td(x))},function(){});
+  async function enter(s){if(!s)return false;try{if(await start(s)){clearInterval(timer);clearInterval(ct);return true}}catch(e){}return false}
+  pk.addEventListener('click',async function(){n2.className='';n2.textContent='';
+    if(!window.PublicKeyCredential){err(n2,'이 화면에서는 패스키를 쓸 수 없습니다. Safari 나 Chrome 으로 열거나, 위에 관리자 아이디를 넣고 로그인 요청을 해 주십시오.');return}
+    try{var s=await pkOpen(L);if(!(await enter(s)))err(n2,'열쇠가 바뀌어 아직 반영되지 않았습니다. 1~2분 뒤에 다시 눌러 주십시오.')}
+    catch(e){err(n2,(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'||e.name==='NotSupportedError'||e.name==='AbortError'))?'확인이 취소되었거나 이 화면에서는 패스키 창을 띄울 수 없습니다. 메신저 안의 화면이라면 Safari 나 Chrome 으로 열어 주십시오.':String((e&&e.message)||e))}});
+  async function ask(){
+    var id=norm(inp.value);n1.className='';n1.textContent='';st.innerHTML='';clearInterval(timer);
+    if(id.length<2){err(n1,'아이디를 넣어 주십시오.');return}
+    if(!LF){try{LF=JSON.parse(u.td(await u.get('l.json')))}catch(e){err(n1,'연결하지 못했습니다. 잠시 뒤에 다시 해 주십시오.');return}}
+    var pk0=await S.importKey('raw',E.encode(id),'PBKDF2',false,['deriveBits']),kid=new Uint8Array(await S.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:u.b64u(LF.s),iterations:LF.n},pk0,256));
+    var hk=await S.importKey('raw',kid,{name:'HMAC',hash:'SHA-256'},false,['sign']),ent=(LF.e||{})[u.ub64(new Uint8Array(await S.sign('HMAC',hk,E.encode('id')))).slice(0,12)];
+    if(!ent){await new Promise(function(r){setTimeout(r,500)});LF=null;err(n1,'등록되지 않은 아이디입니다.');return}
+    var info=JSON.parse(u.td(await u.unseal(kid,u.b64u(ent))));
+    if(info.x){err(n1,'이 아이디는 잠겨 있습니다. 관리자에게 문의해 주십시오.');return}
+    if(!info.b){err(n1,'아직 준비 중입니다. 잠시 뒤에 다시 해 주십시오.');return}
+    ls('dn_id',inp.value.trim());
+    var d=await dev(true);
+    if(await enter(await fetchGrant(d)))return;
+    var o=-new Date().getTimezoneOffset(),pl='L'+u.ub64(d.c)+info.h+('0'+Math.max(0,Math.min(1295,Math.round((o+720)/15))).toString(36)).slice(-2)+(await country())+plat();
+    st.innerHTML='<ol><li>아래 버튼으로 메신저의 대화방을 엽니다. 이 기기에 메신저가 없으면 휴대폰 카메라로 아래 QR 코드를 찍습니다.</li><li>대화방 아래의 <b>시작</b>을 누릅니다.</li><li>관리자가 승인하면 이 화면이 저절로 열립니다. 이 화면은 닫지 말고 두십시오.</li></ol><a class="b" id="tg" target="_blank" rel="noopener noreferrer">메신저 열기</a><div id="qr"></div><p class="qn">휴대폰 카메라로 찍으면 휴대폰의 메신저에서 열립니다. 카메라를 쓸 수 없으면 아래의 코드로 로그인을 씁니다</p><p id="w">승인을 기다리는 중입니다.</p><p>메신저가 열리지 않으면 봇의 대화방에 아래 글을 그대로 보내도 됩니다.</p><code id="cp"></code>';
+    $('tg').href='https://t.me/'+info.b+'?start='+pl;$('cp').textContent='/start '+pl;try{$('qr').innerHTML=dnQr($('tg').href)}catch(e){}t0=Date.now();
+    async function poll(){if(Date.now()-t0>2400000){clearInterval(timer);var w=$('w');if(w)err(w,'요청한 지 오래되었습니다. 로그인 요청을 다시 눌러 주십시오.');return}
+      var g=ls('dn_g');if(g){try{if(await enter(await openGrant(u.b64u(g),d)))return}catch(e){}}
+      await enter(await fetchGrant(d))}
+    timer=setInterval(poll,6000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&timer)poll()});
+  }
+  go.addEventListener('click',async function(){go.disabled=true;try{await ask()}catch(e){err(n1,'요청을 만들지 못했습니다('+((e&&e.message)||e)+'). 브라우저를 최신으로 올린 뒤 다시 해 주십시오.')}finally{go.disabled=false}});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter')go.click()});
+  async function byCode(){
+    n3.className='';n3.textContent='';clearInterval(ct);
+    var code=await cnorm(cin.value);
+    if(!code){err(n3,'코드가 맞지 않습니다. 12자를 다시 확인해 주십시오(하이픈과 대소문자는 상관없습니다).');return}
+    if(typeof BigInt==='undefined'){err(n3,'이 브라우저에서는 코드 로그인을 쓸 수 없습니다. 브라우저를 최신으로 올려 주십시오.');return}
+    clearInterval(timer);st.innerHTML='';n3.textContent='코드를 확인하는 중입니다.';
+    var d=await codeDev(code),c0=Date.now();cin.value='';
+    if(await enter(await fetchGrant(d)))return;
+    n3.textContent='기다리는 중입니다. 코드를 받은 지 1~2분 안에 열립니다. 이 화면은 닫지 말고 두십시오.';
+    async function p2(){if(Date.now()-c0>600000){clearInterval(ct);err(n3,'열리지 않았습니다. 코드를 새로 받아 다시 넣어 주십시오.');return}await enter(await fetchGrant(d))}
+    ct=setInterval(p2,5000);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ct&&Date.now()-c0<600000)p2()});
+  }
+  cg.addEventListener('click',async function(){cg.disabled=true;try{await byCode()}catch(e){err(n3,'코드로 열지 못했습니다('+((e&&e.message)||e)+'). 브라우저를 최신으로 올린 뒤 다시 해 주십시오.')}finally{cg.disabled=false}});
+  cin.addEventListener('keydown',function(e){if(e.key==='Enter')cg.click()});
+}
+/* 시작: 승인 버튼으로 돌아온 출입증(#g=), 쥐고 있던 출입, 없으면 로그인 화면 */
+var h=location.hash,gm=(h.match(/[#&]g=([A-Za-z0-9_-]+)/)||[])[1],note='';
+ls('ci_k',null);ls('ci_p',null);
+if(gm||/[#&]k=/.test(h)){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+var d=null;try{d=await dev(false)}catch(e){}
+var s=null;
+if(gm){try{if(!d)throw 0;s=await openGrant(u.b64u(gm),d);ls('dn_g',gm)}catch(e){s=null;note='이 브라우저에서 요청한 로그인이 아니거나 기한이 지났습니다. 로그인을 요청했던 화면으로 돌아가면 1~2분 안에 열립니다.'}}
+if(!s)s=await resume(d);
+if(s){try{if(await start(s))return;note=note||'열쇠가 바뀌었습니다. 다시 로그인해 주십시오.'}catch(e){note='연결하지 못했습니다. 새로 고쳐 주십시오.'}}
+login(note);
+}catch(e){M.textContent='열지 못했습니다('+e+'). 브라우저를 최신으로 올린 뒤 다시 열어 주십시오.'}})();
+/* QR 코드(바이트 방식, 오류 정정 L, 판 1~10): 로그인 요청을 휴대폰의 메신저로 넘길 때 */
+var dnQr=(function(){function o0(P){var v=[],r,h,a,u,g,k=[[26,7,1],[44,10,1],[70,15,1],[100,20,1],[134,26,1],[172,18,2],[196,20,2],[242,24,2],[292,30,2],[346,18,4]];for(r=0;r<P.length;r++)v.push(P.charCodeAt(r)&255);for(u=1;u<=10&&(g=k[u-1][0]-k[u-1][1]*k[u-1][2],!(v.length+(u<10?2:3)<=g));u++);if(u>10)return null;var c=[];function T(t,e){for(var o=e-1;o>=0;o--)c.push(t>>o&1)}for(T(4,4),T(v.length,u<10?8:16),r=0;r<v.length;r++)T(v[r],8);for(r=0;r<4&&c.length<g*8;r++)c.push(0);for(;c.length%8;)c.push(0);var B=[];for(r=0;r<c.length;r+=8){for(a=0,h=0;h<8;h++)a=a<<1|c[r+h];B.push(a)}for(r=0;B.length<g;r++)B.push(r%2?17:236);var X=[],H=[];for(a=1,r=0;r<255;r++)X[r]=a,H[a]=r,a<<=1,a&256&&(a^=285);function Y(t,e){return t&&e?X[(H[t]+H[e])%255]:0}function t0(t,e){var o=[1],f,n,s=t.slice();for(f=0;f<e;f++)for(o.push(0),n=o.length-1;n>0;n--)o[n]^=Y(o[n-1],X[f]);for(f=0;f<e;f++)s.push(0);for(f=0;f<t.length;f++){var L=s[f];if(L)for(n=1;n<o.length;n++)s[f+n]^=Y(o[n],L)}return s.slice(t.length)}var d=k[u-1][2],Z=k[u-1][1],_=Math.floor(g/d),h0=g%d,I=[],$=[],J=0,C=[];for(r=0;r<d;r++){var x=_+(r>=d-h0?1:0),z=B.slice(J,J+x);J+=x,I.push(z),$.push(t0(z,Z))}for(r=0;r<=_;r++)for(h=0;h<d;h++)r<I[h].length&&C.push(I[h][r]);for(r=0;r<Z;r++)for(h=0;h<d;h++)C.push($[h][r]);var i=17+4*u,b=[],M=[],p,Q;for(r=0;r<i;r++)for(b.push([]),M.push([]),h=0;h<i;h++)b[r].push(0),M[r].push(0);function l(t,e,o){b[t][e]=o?1:0,M[t][e]=1}function K(t,e){for(var o=-1;o<=7;o++)for(var f=-1;f<=7;f++){var n=t+o,s=e+f;n<0||s<0||n>=i||s>=i||l(n,s,o>=0&&o<=6&&(f==0||f==6)||f>=0&&f<=6&&(o==0||o==6)||o>=2&&o<=4&&f>=2&&f<=4)}}K(0,0),K(0,i-7),K(i-7,0);var N=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]][u-1],D=N.length-1;for(r=0;r<=D;r++)for(h=0;h<=D;h++)if(!(r==0&&h==0||r==0&&h==D||r==D&&h==0))for(Q=-2;Q<=2;Q++)for(p=-2;p<=2;p++)l(N[r]+Q,N[h]+p,Math.max(Math.abs(p),Math.abs(Q))!=1);for(r=8;r<i-8;r++)l(6,r,r%2==0),l(r,6,r%2==0);for(l(i-8,8,1),r=0;r<9;r++)M[8][r]||l(8,r,0),M[r][8]||l(r,8,0);for(r=0;r<8;r++)l(8,i-1-r,0),r<7&&l(i-1-r,8,0);if(u>=7){var F=u<<12;for(a=F,r=17;r>=12;r--)a>>r&1&&(a^=7973<<r-12);for(F|=a,r=0;r<18;r++){var j=Math.floor(r/3),y=r%3+i-11;l(j,y,F>>r&1),l(y,j,F>>r&1)}}var G=0,e0=C.length*8,R=1,m,A,S,U;for(m=i-1;m>0;m-=2){for(m==6&&m--,A=0;A<i;A++)for(S=R?i-1-A:A,p=0;p<2;p++)U=m-p,!M[S][U]&&(b[S][U]=G<e0?C[G>>3]>>7-(G&7)&1:0,G++);R=!R}function i0(t,e,o){return t==0?(e+o)%2==0:t==1?e%2==0:t==2?o%3==0:t==3?(e+o)%3==0:t==4?(Math.floor(e/2)+Math.floor(o/3))%2==0:t==5?e*o%2+e*o%3==0:t==6?(e*o%2+e*o%3)%2==0:((e+o)%2+e*o%3)%2==0}function u0(t,e){var o=8|e,f=o<<10,n;for(n=14;n>=10;n--)f>>n&1&&(f^=1335<<n-10);for(f=(o<<10|f)^21522,n=0;n<=5;n++)t[n][8]=f>>n&1;for(t[7][8]=f>>6&1,t[8][8]=f>>7&1,t[8][7]=f>>8&1,n=9;n<15;n++)t[8][14-n]=f>>n&1;for(n=0;n<8;n++)t[8][i-1-n]=f>>n&1;for(n=8;n<15;n++)t[i-15+n][8]=f>>n&1}function a0(t){var e=0,o,f,n,s,L=0;for(n=0;n<2;n++)for(o=0;o<i;o++){for(s=1,f=1;f<=i;f++){var s0=f<i?n?t[f][o]:t[o][f]:-1,l0=n?t[f-1][o]:t[o][f-1];s0===l0?s++:(s>=5&&(e+=s-2),s=1)}for(f=0;f+10<i;f++){for(var V="",O=0;O<11;O++)V+=n?t[f+O][o]:t[o][f+O];(V=="10111010000"||V=="00001011101")&&(e+=40)}}for(o=0;o<i-1;o++)for(f=0;f<i-1;f++){var W=t[o][f];W==t[o][f+1]&&W==t[o+1][f]&&W==t[o+1][f+1]&&(e+=3)}for(o=0;o<i;o++)for(f=0;f<i;f++)L+=t[o][f];return e+10*Math.floor(Math.abs(L*100/(i*i)-50)/5)}var q=null,r0=1e9,E,w;for(E=0;E<8;E++){for(w=[],r=0;r<i;r++)for(w.push(b[r].slice()),h=0;h<i;h++)!M[r][h]&&i0(E,r,h)&&(w[r][h]^=1);u0(w,E);var f0=a0(w);f0<r0&&(r0=f0,q=w)}return q}function n0(P){var v=o0(P);if(!v)return"";var r=v.length,h="",a,u;for(a=0;a<r;a++)for(u=0;u<r;u++)v[a][u]&&(h+="M"+(u+4)+" "+(a+4)+"h1v1h-1z");return'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(r+8)+" "+(r+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+h+'" fill="#000"/></svg>'}return n0})();
+</script></body></html>
